@@ -45,7 +45,7 @@ end
 local function isCinematicVisible()
 	if testRNG_GUI then
 		local cinematicBg = testRNG_GUI:FindFirstChild("RollCinematicV2")
-		if cinematicBg then
+		if cinematicBg and cinematicBg.Visible then
 			if cinematicBg:IsA("CanvasGroup") then
 				return cinematicBg.GroupTransparency < 1
 			elseif cinematicBg:IsA("Frame") then
