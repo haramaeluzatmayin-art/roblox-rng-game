@@ -829,12 +829,12 @@ adminEvent.OnServerEvent:Connect(function(player, command, ...)
 		adminRollSpeedMultipliers[player] = amount
 		player:SetAttribute("AdminRollSpeedMultiplier", amount)
 	elseif command == "GiveCoins" then
-		local amount = math.clamp(tonumber(args[1]) or 0, 0, 1e15)
-		profile.Coins = profile.Coins + amount
+		local amount = math.clamp(tonumber(args[1]) or 0, 0, 1e99)
+		profile.Coins = math.min(1e300, profile.Coins + amount)
 		player:SetAttribute("Coins", profile.Coins)
 	elseif command == "GiveRC" then
-		local amount = math.clamp(tonumber(args[1]) or 0, 0, 1e12)
-		profile.RebirthCoins = profile.RebirthCoins + amount
+		local amount = math.clamp(tonumber(args[1]) or 0, 0, 1e99)
+		profile.RebirthCoins = math.min(1e300, profile.RebirthCoins + amount)
 		player:SetAttribute("RebirthCoins", profile.RebirthCoins)
 	elseif command == "GivePart" then
 		local itemName = args[1]

@@ -17,7 +17,12 @@ local rebirthRequest = ReplicatedStorage:WaitForChild("RebirthRequest", 15)
 -- =========================================
 -- YARDIMCI FONKSİYONLAR
 -- =========================================
-local suffixes = {"K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No"}
+local suffixes = {
+	"K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No",
+	"Dc", "Ud", "Dd", "Td", "Qad", "Qid", "Sxd", "Spd", "Ocd", "Nod",
+	"Vg", "Uvg", "Dvg", "Tvg", "Qavg", "Qivg", "Sxvg", "Spvg", "Ocvg", "Novg",
+	"Tg", "Utg", "Dtg"
+}
 local CURRENCY_FONT = Enum.Font.LuckiestGuy
 
 local function formatNumber(n)
@@ -30,7 +35,9 @@ local function formatNumber(n)
 		result = absN % 1 == 0 and tostring(absN) or string.format("%.1f", absN)
 	else
 		local index = math.floor(math.log10(absN) / 3)
-		if index > #suffixes then index = #suffixes end
+		if index > #suffixes then
+			return (isNegative and "-" or "") .. string.format("%.2e", absN):gsub("e%+", "e")
+		end
 		local divisor = 10 ^ (index * 3)
 		local formatted = string.format("%.1f", absN / divisor)
 		if formatted:sub(-2) == ".0" then formatted = formatted:sub(1, -3) end

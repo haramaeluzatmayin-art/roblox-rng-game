@@ -17,7 +17,6 @@ if not invModule then
 end
 local InventoryData = require(invModule)
 local origIconSize = coinIcon.Size
-local suffixes = {"K", "M", "B", "T", "Qa", "Qi"}
 local CURRENCY_FONT = Enum.Font.LuckiestGuy
 local formatNumber
 
@@ -102,24 +101,7 @@ local function playCurrencyGainEffect(anchor, amount, colorA, colorB)
 end
 
 function formatNumber(n)
-    if type(n) ~= "number" then return "0" end
-	local sign = n < 0 and "-" or ""
-	local absN = math.abs(n)
-    if absN < 1000 then
-        return sign .. (absN % 1 == 0 and tostring(absN) or string.format("%.1f", absN))
-    end
-    
-    local index = math.floor(math.log10(absN) / 3)
-    if index > #suffixes then index = #suffixes end
-    
-    local divisor = 10 ^ (index * 3)
-    local formatted = string.format("%.1f", absN / divisor)
-    
-    if formatted:sub(-2) == ".0" then
-        formatted = formatted:sub(1, -3)
-    end
-    
-    return sign .. formatted .. suffixes[index]
+	return InventoryData.formatShort(n)
 end
 
 local previousCoins = player:GetAttribute("Coins") or 0
@@ -158,4 +140,3 @@ player:GetAttributeChangedSignal("Coins"):Connect(function()
 end)
 
 updateCoinUI(player:GetAttribute("Coins") or 0)
-

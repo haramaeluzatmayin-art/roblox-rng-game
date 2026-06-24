@@ -21,7 +21,12 @@ end)
 -- =========================================
 -- YARDIMCI FONKSİYONLAR
 -- =========================================
-local suffixes = {"K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd", "Td", "Qd"}
+local suffixes = {
+	"K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No",
+	"Dc", "Ud", "Dd", "Td", "Qad", "Qid", "Sxd", "Spd", "Ocd", "Nod",
+	"Vg", "Uvg", "Dvg", "Tvg", "Qavg", "Qivg", "Sxvg", "Spvg", "Ocvg", "Novg",
+	"Tg", "Utg", "Dtg"
+}
 
 local function formatNumber(n)
 	if type(n) ~= "number" then return "0" end
@@ -33,7 +38,9 @@ local function formatNumber(n)
 	end
 	
 	local index = math.floor(math.log10(absN) / 3)
-	if index > #suffixes then index = #suffixes end
+	if index > #suffixes then
+		return sign .. string.format("%.2e", absN):gsub("e%+", "e")
+	end
 	local divisor = 10 ^ (index * 3)
 	local formatted = string.format("%.2f", absN / divisor)
 	-- Sondaki gereksiz sıfırları sil

@@ -8,6 +8,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TS = game:GetService("TweenService")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
@@ -20,6 +21,7 @@ local goldRoll1Btn = nil
 local defaultRollButtonImage = nil
 local goldRollButtonImage = "rbxassetid://131738083517630"
 local testRNG_GUI = nil
+local wasGoldRollActive = false
 
 -- Helper to check if a GuiObject and all its ancestors are visible
 local function isGuiActuallyVisible(guiObject)
@@ -92,6 +94,13 @@ local function updateGoldRollUI()
 	
 	local goldCounter = player:GetAttribute("GoldCounter") or 7
 	local goldRollPaused = player:GetAttribute("GoldRollPaused") == true
+	
+	-- Latch for gold roll detection (so we know the roll starting is indeed a Gold Roll)
+	if goldCounter <= 0 and not goldRollPaused then
+		wasGoldRollActive = true
+	elseif goldRollPaused then
+		wasGoldRollActive = false
+	end
 	
 	-- Base HUD visibility logic (hide if cinematic active, rollBtn hidden, or menu open)
 	local isHUDVisible = true
@@ -186,6 +195,30 @@ local function setupGoldRollConnections(mainUI)
 	updateGoldRollUI()
 end
 
+-- Create the golden vignette edge effect on the cinematic background
+local function createGoldVignette(cinematicBg)
+	local vignette = Instance.new("ImageLabel")
+	vignette.Name = "GoldVignette"
+	vignette.Size = UDim2.fromScale(1.15, 1.15) -- Cover screen edges fully
+	vignette.AnchorPoint = Vector2.new(0.5, 0.5)
+	vignette.Position = UDim2.fromScale(0.5, 0.5)
+	vignette.BackgroundTransparency = 1
+	vignette.Image = "rbxassetid://4576475446"
+	vignette.ImageColor3 = Color3.fromRGB(255, 195, 0) -- Rich gold color
+	vignette.ImageTransparency = 1
+	vignette.ZIndex = 10 -- Above background but below item content
+	vignette.Parent = cinematicBg
+
+	-- Fade in vignette
+	TS:Create(vignette, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {ImageTransparency = 0.3}):Play()
+
+	-- Subtle premium pulse effect
+	local pulseTween = TS:Create(vignette, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
+		ImageTransparency = 0.45
+	})
+	pulseTween:Play()
+end
+
 player:GetAttributeChangedSignal("GoldCounter"):Connect(updateGoldRollUI)
 player:GetAttributeChangedSignal("GoldRollPaused"):Connect(updateGoldRollUI)
 
@@ -205,6 +238,10 @@ local function setupCinematicListeners(gui)
 	testRNG_GUI = gui
 	gui.ChildAdded:Connect(function(child)
 		if child.Name == "RollCinematicV2" then
+			if wasGoldRollActive then
+				wasGoldRollActive = false
+				createGoldVignette(child)
+			end
 			updateGoldRollUI()
 			child:GetPropertyChangedSignal("GroupTransparency"):Connect(updateGoldRollUI)
 			child:GetPropertyChangedSignal("BackgroundTransparency"):Connect(updateGoldRollUI)
@@ -218,6 +255,10 @@ local function setupCinematicListeners(gui)
 	
 	local existingCinematic = gui:FindFirstChild("RollCinematicV2")
 	if existingCinematic then
+		if wasGoldRollActive then
+			wasGoldRollActive = false
+			createGoldVignette(existingCinematic)
+		end
 		updateGoldRollUI()
 		existingCinematic:GetPropertyChangedSignal("GroupTransparency"):Connect(updateGoldRollUI)
 		existingCinematic:GetPropertyChangedSignal("BackgroundTransparency"):Connect(updateGoldRollUI)

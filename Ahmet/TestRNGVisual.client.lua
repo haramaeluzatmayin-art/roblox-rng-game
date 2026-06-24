@@ -799,15 +799,27 @@ local function applyHoverEffect(btn, scaleAmount)
 end
 
 local function formatAdminNumber(n)
-	n = tonumber(n) or 0
-	local absN = math.abs(n)
-	local sign = n < 0 and "-" or ""
-	if absN >= 1e15 then return sign .. string.format("%.2fQa", absN / 1e15):gsub("%.00", "") end
-	if absN >= 1e12 then return sign .. string.format("%.2fT", absN / 1e12):gsub("%.00", "") end
-	if absN >= 1e9 then return sign .. string.format("%.2fB", absN / 1e9):gsub("%.00", "") end
-	if absN >= 1e6 then return sign .. string.format("%.2fM", absN / 1e6):gsub("%.00", "") end
-	if absN >= 1e3 then return sign .. string.format("%.1fK", absN / 1e3):gsub("%.0", "") end
-	return sign .. tostring(math.floor(absN))
+	return InventoryData and InventoryData.formatShort and InventoryData.formatShort(n) or tostring(tonumber(n) or 0)
+end
+
+local function parseAdminAmount(text)
+	local cleaned = tostring(text or ""):gsub("%s+", ""):gsub(",", "")
+	local direct = tonumber(cleaned)
+	if direct then return direct end
+
+	local numberText, suffixText = cleaned:match("^([%+%-]?[%d%.]+)([%a]+)$")
+	local baseValue = tonumber(numberText)
+	if not baseValue or not suffixText or not InventoryData or not InventoryData.NUMBER_SUFFIXES then
+		return nil
+	end
+
+	local wantedSuffix = string.lower(suffixText)
+	for index, suffix in ipairs(InventoryData.NUMBER_SUFFIXES) do
+		if string.lower(suffix) == wantedSuffix then
+			return baseValue * (10 ^ (index * 3))
+		end
+	end
+	return nil
 end
 
 local function getAdminRemote()
@@ -1314,7 +1326,7 @@ coinInput.Font = Enum.Font.GothamBold
 coinInput.TextScaled = true
 local coinInputConstraint = Instance.new("UITextSizeConstraint", coinInput)
 coinInputConstraint.MaxTextSize = 13
-coinInput.PlaceholderText = "Amount..."
+coinInput.PlaceholderText = "1e99 or 1Dtg"
 coinInput.PlaceholderColor3 = Color3.fromRGB(130, 110, 50)
 coinInput.Text = "10000" -- Default amount
 coinInput.Parent = coinsFrame
@@ -1357,9 +1369,9 @@ quickCoinLayout.Padding = UDim.new(0.05, 0)
 quickCoinLayout.Parent = quickCoinContainer
 
 local quickOptions = {
-	{Text = "+100K", Amount = 100000},
-	{Text = "+10M", Amount = 10000000},
-	{Text = "+1B", Amount = 1000000000}
+	{Text = "+1Qi", Amount = 1e18},
+	{Text = "+1No", Amount = 1e30},
+	{Text = "+1Dtg", Amount = 1e99}
 }
 
 for _, opt in ipairs(quickOptions) do
@@ -1394,16 +1406,16 @@ for _, opt in ipairs(quickOptions) do
 end
 
 coinBtn.MouseButton1Click:Connect(function()
-	local amount = tonumber(coinInput.Text)
-	if amount then
+	local amount = parseAdminAmount(coinInput.Text)
+	if amount and amount > 0 and amount <= 1e99 then
 		local adminEvent = ReplicatedStorage:FindFirstChild("AdminEvent")
 		if adminEvent then
 			adminEvent:FireServer("GiveCoins", amount)
-			spawnFeedback.Text = "Added " .. amount .. " Coins!"
+			spawnFeedback.Text = "Added " .. formatAdminNumber(amount) .. " Coins!"
 			spawnFeedback.TextColor3 = Color3.fromRGB(255, 215, 0)
 		end
 	else
-		spawnFeedback.Text = "Invalid coin amount!"
+		spawnFeedback.Text = "Invalid amount. Maximum: 1Dtg (1e99)"
 		spawnFeedback.TextColor3 = Color3.fromRGB(255, 100, 100)
 	end
 	task.delay(2, function() spawnFeedback.Text = "" end)
@@ -1427,7 +1439,7 @@ rcInput.Font = Enum.Font.GothamBold
 rcInput.TextScaled = true
 local rcInputConstraint = Instance.new("UITextSizeConstraint", rcInput)
 rcInputConstraint.MaxTextSize = 13
-rcInput.PlaceholderText = "Amount..."
+rcInput.PlaceholderText = "1e99 or 1Dtg"
 rcInput.PlaceholderColor3 = Color3.fromRGB(100, 70, 150)
 rcInput.Text = "100" -- Default amount
 rcInput.Parent = rcFrame
@@ -1470,9 +1482,9 @@ quickRCLayout.Padding = UDim.new(0.05, 0)
 quickRCLayout.Parent = quickRCContainer
 
 local quickRCOptions = {
-	{Text = "+100", Amount = 100},
-	{Text = "+1K", Amount = 1000},
-	{Text = "+10K", Amount = 10000}
+	{Text = "+1Qa", Amount = 1e15},
+	{Text = "+1No", Amount = 1e30},
+	{Text = "+1Dtg", Amount = 1e99}
 }
 
 for _, opt in ipairs(quickRCOptions) do
@@ -1507,16 +1519,16 @@ for _, opt in ipairs(quickRCOptions) do
 end
 
 rcBtn.MouseButton1Click:Connect(function()
-	local amount = tonumber(rcInput.Text)
-	if amount then
+	local amount = parseAdminAmount(rcInput.Text)
+	if amount and amount > 0 and amount <= 1e99 then
 		local adminEvent = ReplicatedStorage:FindFirstChild("AdminEvent")
 		if adminEvent then
 			adminEvent:FireServer("GiveRC", amount)
-			spawnFeedback.Text = "Added " .. amount .. " Rebirth Coins!"
+			spawnFeedback.Text = "Added " .. formatAdminNumber(amount) .. " Rebirth Coins!"
 			spawnFeedback.TextColor3 = Color3.fromRGB(200, 120, 255)
 		end
 	else
-		spawnFeedback.Text = "Invalid amount!"
+		spawnFeedback.Text = "Invalid amount. Maximum: 1Dtg (1e99)"
 		spawnFeedback.TextColor3 = Color3.fromRGB(255, 100, 100)
 	end
 	task.delay(2, function() spawnFeedback.Text = "" end)

@@ -121,27 +121,41 @@ function InventoryData:_fireChanged()
 end
 
 -- Kısa sayı formatlama (127000 -> "127K", 5000000 -> "5.0M")
+InventoryData.NUMBER_SUFFIXES = {
+	"K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No",
+	"Dc", "Ud", "Dd", "Td", "Qad", "Qid", "Sxd", "Spd", "Ocd", "Nod",
+	"Vg", "Uvg", "Dvg", "Tvg", "Qavg", "Qivg", "Sxvg", "Spvg", "Ocvg", "Novg",
+	"Tg", "Utg", "Dtg"
+}
+
 function InventoryData.formatShort(n)
-	if not n then return "0" end
 	n = tonumber(n) or 0
+	if n ~= n then return "0" end
+	if n == math.huge then return "∞" end
+	if n == -math.huge then return "-∞" end
+
 	local sign = n < 0 and "-" or ""
 	local absN = math.abs(n)
-	local suffixList = {
-		{Value = 1e18, Suffix = "Qi"},
-		{Value = 1e15, Suffix = "Qa"},
-		{Value = 1e12, Suffix = "T"},
-		{Value = 1e9, Suffix = "B"},
-		{Value = 1e6, Suffix = "M"},
-		{Value = 1e3, Suffix = "K"}
-	}
-	for _, entry in ipairs(suffixList) do
-		if absN >= entry.Value then
-			local text = string.format(absN >= entry.Value * 100 and "%.0f" or "%.1f", absN / entry.Value)
-			text = text:gsub("%.0$", "")
-			return sign .. text .. entry.Suffix
-		end
+	if absN < 1000 then
+		return sign .. (absN % 1 == 0 and tostring(math.floor(absN)) or string.format("%.1f", absN))
 	end
-	return sign .. tostring(math.floor(absN))
+
+	local index = math.floor(math.log10(absN) / 3)
+	if index > #InventoryData.NUMBER_SUFFIXES then
+		return sign .. string.format("%.2e", absN):gsub("e%+", "e")
+	end
+
+	local scaled = absN / (10 ^ (index * 3))
+	local text
+	if scaled >= 100 then
+		text = string.format("%.0f", scaled)
+	elseif scaled >= 10 then
+		text = string.format("%.1f", scaled)
+	else
+		text = string.format("%.2f", scaled)
+	end
+	text = text:gsub("%.?0+$", "")
+	return sign .. text .. InventoryData.NUMBER_SUFFIXES[index]
 end
 
 -- Uzun sayı formatlama (10000000 -> "10,000,000")
