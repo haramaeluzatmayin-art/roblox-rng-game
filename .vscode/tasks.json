@@ -1,0 +1,26 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Rojo: Serve Project",
+      "type": "process",
+      "command": "${env:USERPROFILE}\\.aftman\\tool-storage\\rojo-rbx\\rojo\\7.6.1\\rojo.exe",
+      "args": [
+        "serve",
+        "default.project.json",
+        "--port",
+        "34872"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "isBackground": true,
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    }
+  ]
+}
